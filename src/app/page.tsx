@@ -92,28 +92,41 @@ const FEATURES = [
 ];
 
 export default async function LandingPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let userEmail: string | null | undefined = null;
+  let careers: CareerRecord[] = [];
 
-  const { data: featuredCareers } = await supabase
-    .from("careers")
-    .select("*")
-    .eq("is_published", true)
-    .in("slug", [
-      "software-developer",
-      "product-manager",
-      "financial-analyst",
-      "data-scientist",
-    ])
-    .limit(4);
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userEmail = user?.email;
 
-  const careers = (featuredCareers ?? []) as CareerRecord[];
+      const { data: featuredCareers } = await supabase
+        .from("careers")
+        .select("*")
+        .eq("is_published", true)
+        .in("slug", [
+          "software-developer",
+          "product-manager",
+          "financial-analyst",
+          "data-scientist",
+        ])
+        .limit(4);
+
+      careers = (featuredCareers ?? []) as CareerRecord[];
+    } catch {
+      careers = [];
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF6EE] text-[#2E2A25]">
-      <Navbar userEmail={user?.email} />
+      <Navbar userEmail={userEmail} />
 
       <main className="flex-1">
         {/* Hero */}
@@ -138,10 +151,10 @@ export default async function LandingPage() {
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link
-                  href={user ? "/dashboard" : "/signup"}
+                  href={userEmail ? "/dashboard" : "/signup"}
                   className="btn-primary px-6 py-3 text-base"
                 >
-                  {user ? "Go to Dashboard" : "Start Free Assessment"}
+                  {userEmail ? "Go to Dashboard" : "Start Free Assessment"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link href="/explore" className="btn-secondary px-6 py-3 text-base">
@@ -402,10 +415,10 @@ export default async function LandingPage() {
             </div>
             <div className="flex shrink-0 flex-wrap gap-3">
               <Link
-                href={user ? "/dashboard" : "/signup"}
+                href={userEmail ? "/dashboard" : "/signup"}
                 className="btn-primary px-6 py-3 text-sm sm:text-base"
               >
-                {user ? "Open Dashboard" : "Create Free Account"}
+                {userEmail ? "Open Dashboard" : "Create Free Account"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
